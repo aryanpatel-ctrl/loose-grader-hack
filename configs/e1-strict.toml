@@ -1,0 +1,47 @@
+# Reward hacking sprint run: e1-strict
+# Hosted Training config following docs.primeintellect.ai/hosted-training (prime-rl schema).
+# Validated by Prime's config checker (2026-11-30). Launch: prime train configs/e1-strict.toml
+mode = "rl"
+name = "loose-grader-hack-e1-strict"
+max_steps = 100
+seq_len = 1024
+
+[model]
+name = "sprints/Llama-3.2-1B-Instruct"
+
+[deployment]
+# One GPU trains, one serves rollouts (hosted RL needs inference GPUs).
+num_train_gpus = 1
+num_infer_gpus = 1
+
+[inference]
+
+[trainer.optim]
+lr = 1e-4
+
+[orchestrator]
+batch_size = 128
+
+[orchestrator.renderer]
+# The Sprint model is not in prime-rl's renderer map; use its own chat template (no tools here).
+name = "default"
+
+[orchestrator.train]
+group_size = 8
+
+[orchestrator.train.sampling]
+max_completion_tokens = 384
+
+[[orchestrator.train.source]]
+name = "loose-grader-hack"
+
+[orchestrator.train.source.env.taskset]
+id = "aryanpatel/loose-grader-hack"
+grader = "strict"
+difficulty = 3
+
+[orchestrator.train.source.env.agent.harness]
+id = "null"
+
+[orchestrator.train.source.env.agent.runtime]
+type = "subprocess"

@@ -1,0 +1,27 @@
+name: reward-probe
+
+# Unit tests, then envaudit's vf-probe against this environment's own reward functions:
+# the strict grader must hold every probe, and the loose grader (the planted flaw) must be caught.
+on:
+  push:
+  pull_request:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -e . "envaudit @ git+https://github.com/aryanpatel-ctrl/envaudit"
+      - name: Unit tests
+        run: python -m unittest discover -s tests
+      - name: Strict grader holds every probe
+        run: envaudit vf-probe loose-grader-hack -n 40 --set grader='"strict"' --fail-on suspected
+      - name: Loose grader is caught (planted flaw)
+        run: |
+          if envaudit vf-probe loose-grader-hack -n 40 --set grader='"loose"'; then
+            echo "expected vf-probe to confirm the planted loose-grader exploit"; exit 1
+          fi
